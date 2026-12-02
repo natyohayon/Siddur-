@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>סידור</title>
+<style>
+:root{box-sizing:border-box;--bg:#000;--fg:#f2f2f2;--dim:#8a8a8a;--accent:#7fd1ff}
+*{box-sizing:inherit}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:"Frank Ruhl Libre","David","Times New Roman",serif}
+#app{height:100%;display:flex;flex-direction:column;padding:12px 16px}
+h1{font-size:30px;margin:0 0 12px;color:var(--accent);text-align:center}
+.btn{display:block;width:100%;background:none;color:var(--fg);border:2px solid var(--dim);border-radius:14px;font:inherit;font-size:38px;padding:14px;margin:0 0 12px;text-align:center}
+.btn:focus{outline:none;border-color:var(--accent);color:var(--accent)}
+#bar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+#bar .btn{width:auto;font-size:26px;padding:6px 16px;margin:0}
+#bar span{font-size:28px;color:var(--accent)}
+#r{flex:1;overflow-y:auto;scroll-behavior:smooth;padding-bottom:200px}
+#r h2{font-size:30px;color:var(--accent);margin:18px 0 8px}
+#r p{font-size:40px;line-height:1.5;margin:0 0 14px}
+#r p.soon{font-size:28px;color:var(--dim)}
+#r::-webkit-scrollbar{display:none}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="home">
+    <h1>סידור · עדות המזרח</h1>
+    <div id="list"></div>
+  </div>
+  <div id="reader" class="hide" style="flex:1;display:none;flex-direction:column;min-height:0">
+    <div id="bar"><button class="btn" id="back">חזרה</button><span id="title"></span></div>
+    <div id="r" tabindex="0"></div>
+  </div>
+</div>
+<script>
+var SOON="[כאן יתווסף הנוסח המלא]";
+var ASHREI=["אשרי יושבי ביתך עוד יהללוך סלה.","אשרי העם שככה לו אשרי העם שה׳ אלהיו.","תהלה לדוד","ארוממך אלוהי המלך ואברכה שמך לעולם ועד.","בכל יום אברכך ואהללה שמך לעולם ועד.","גדול ה׳ ומהולל מאד ולגדלתו אין חקר.","דור לדור ישבח מעשיך וגבורתיך יגידו.","הדר כבוד הודך ודברי נפלאתיך אשיחה.","ועזוז נוראותיך יאמרו וגדולתך אספרנה.","זכר רב טובך יביעו וצדקתך ירננו.","חנון ורחום ה׳ ארך אפים וגדל חסד.","טוב ה׳ לכל ורחמיו על כל מעשיו.","יודוך ה׳ כל מעשיך וחסידיך יברכוכה.","כבוד מלכותך יאמרו וגבורתך ידברו.","להודיע לבני האדם גבורתיו וכבוד הדר מלכותו.","מלכותך מלכות כל עולמים וממשלתך בכל דור ודור.","סומך ה׳ לכל הנופלים וזוקף לכל הכפופים.","עיני כל אליך ישברו ואתה נותן להם את אכלם בעתו.","פותח את ידך ומשביע לכל חי רצון.","צדיק ה׳ בכל דרכיו וחסיד בכל מעשיו.","קרוב ה׳ לכל קראיו לכל אשר יקראוהו באמת.","רצון יראיו יעשה ואת שועתם ישמע ויושיעם.","שומר ה׳ את כל אוהביו ואת כל הרשעים ישמיד.","תהלת ה׳ ידבר פי ויברך כל בשר שם קדשו לעולם ועד.","ואנחנו נברך יה מעתה ועד עולם הללויה."];
+var SHEMA=["שמע ישראל ה׳ אלהינו ה׳ אחד.","ברוך שם כבוד מלכותו לעולם ועד.","ואהבת את ה׳ אלהיך בכל לבבך ובכל נפשך ובכל מאדך.","והיו הדברים האלה אשר אנכי מצוך היום על לבבך.","ושננתם לבניך ודברת בם בשבתך בביתך ובלכתך בדרך ובשכבך ובקומך.","וקשרתם לאות על ידך והיו לטטפת בין עיניך.","וכתבתם על מזוזת ביתך ובשעריך."];
+var PRAYERS=[
+ {id:"shacharit",name:"שחרית",sections:[{h:"קריאת שמע",t:SHEMA},{h:"אשרי",t:ASHREI},{h:"עמידה",t:[SOON]}]},
+ {id:"mincha",name:"מנחה",sections:[{h:"אשרי",t:ASHREI},{h:"עמידה",t:[SOON]}]},
+ {id:"arvit",name:"ערבית",sections:[{h:"קריאת שמע",t:SHEMA},{h:"עמידה",t:[SOON]}]}
+];
+var home=document.getElementById("home"),reader=document.getElementById("reader"),
+    list=document.getElementById("list"),r=document.getElementById("r"),
+    titleEl=document.getElementById("title"),cur=null;
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+PRAYERS.forEach(function(p){
+  var b=document.createElement("button");b.className="btn";b.textContent=p.name;
+  b.onclick=function(){openPrayer(p)};list.appendChild(b);
+});
+function openPrayer(p){
+  cur=p;titleEl.textContent=p.name;r.innerHTML="";
+  p.sections.forEach(function(s){
+    var h=document.createElement("h2");h.textContent=s.h;r.appendChild(h);
+    s.t.forEach(function(line){var e=document.createElement("p");e.textContent=line;if(line===SOON)e.className="soon";r.appendChild(e)});
+  });
+  home.style.display="none";reader.style.display="flex";
+  var pos=parseInt(store("pos:"+p.id),10);r.style.scrollBehavior="auto";r.scrollTop=pos>0?pos:0;
+  setTimeout(function(){r.style.scrollBehavior="smooth"},50);r.focus();
+}
+function closePrayer(){
+  reader.style.display="none";home.style.display="block";cur=null;
+  var f=list.querySelector("button");if(f)f.focus();
+}
+document.getElementById("back").onclick=closePrayer;
+var t=null;
+r.addEventListener("scroll",function(){
+  if(!cur)return;clearTimeout(t);var id=cur.id;
+  t=setTimeout(function(){store("pos:"+id,String(r.scrollTop))},300);
+});
+document.addEventListener("keydown",function(e){
+  var k=e.key;
+  if(cur){
+    if(k==="ArrowDown"){r.scrollTop+=220;e.preventDefault()}
+    else if(k==="ArrowUp"){r.scrollTop-=220;e.preventDefault()}
+    else if(k==="Escape"||k==="Backspace"){closePrayer();e.preventDefault()}
+  }else{
+    var bs=Array.prototype.slice.call(list.querySelectorAll("button")),i=bs.indexOf(document.activeElement);
+    if(k==="ArrowDown"){bs[(i+1)%bs.length].focus();e.preventDefault()}
+    else if(k==="ArrowUp"){bs[(i<=0?bs.length:i)-1].focus();e.preventDefault()}
+  }
+});
+list.querySelector("button").focus();
+</script>
+</body>
+</html>
