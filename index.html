@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>סידור עדות המזרח</title>
+<meta name="mrbd-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;--bg:#1e1e1e;--fg:#dadada;--dim:#9a9a9a;--ac:#8fc4e8}
@@ -42,22 +43,25 @@ function st(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorag
 function show(n){scr=n;["home","secs","read"].forEach(function(x){$(x).className="scr"+(x===n?" on":"")});
   var f=n==="read"?$("r"):$(n).querySelector(".list button.btn");if(f)f.focus()}
 function btn(txt,fn,box){var b=document.createElement("button");b.className="btn";b.textContent=txt;b.onclick=fn;box.appendChild(b)}
-PR.forEach(function(p){btn(p.name,function(){if(p.sections.length===1){cur=p;openRead(p,0,0)}else openSecs(p)},$("plist"))});
-function openSecs(p){
+function goBack(){history.back()}
+PR.forEach(function(p){btn(p.name,function(){cur=p;if(p.sections.length===1)openRead(p,0,0);else openSecs(p)},$("plist"))});
+function openSecs(p,pop){
   cur=p;$("t1").textContent=p.name;var box=$("slist");box.innerHTML="";
   var pos=parseInt(st("pos:"+p.id),10);
   if(pos>0)btn("המשך מאיפה שעצרתי",function(){openRead(p,null,pos)},box);
   p.sections.forEach(function(s,i){btn(s.h,function(){openRead(p,i,0)},box)});
+  if(!pop)history.pushState({s:"secs",id:p.id},"");
   show("secs");
 }
-function openRead(p,idx,pos){
-  var r=$("r");r.innerHTML="";$("t2").textContent=p.name;
+function openRead(p,idx,pos,pop){
+  cur=p;var r=$("r");r.innerHTML="";$("t2").textContent=p.name;
   p.sections.forEach(function(s,i){
     var h=document.createElement("h2");h.id="s"+i;h.textContent=s.h;r.appendChild(h);
     s.l.forEach(function(x){
       if(x[0]==="m"){var m=document.createElement("img");m.src=IMG[x[1]];m.alt="";r.appendChild(m);return}
       var e=document.createElement(x[0]==="h"?"h3":"p");if(x[0]==="i")e.className="i";e.textContent=x[1];r.appendChild(e)});
   });
+  if(!pop)history.pushState({s:"read",id:p.id},"");
   show("read");
   r.style.scrollBehavior="auto";
   r.scrollTop=idx===null?pos:document.getElementById("s"+idx).offsetTop-r.offsetTop;
@@ -66,17 +70,21 @@ function openRead(p,idx,pos){
 function setFs(d){fs=Math.max(26,Math.min(60,fs+d));document.documentElement.style.setProperty("--fs",fs+"px");st("fs",String(fs))}
 var f0=parseInt(st("fs"),10);if(f0)fs=f0;document.documentElement.style.setProperty("--fs",fs+"px");
 $("fm").onclick=function(){setFs(-4)};$("fp").onclick=function(){setFs(4)};
-$("b1").onclick=function(){show("home")};
-function toc(){if(cur.sections.length===1)show("home");else openSecs(cur)}
-$("b2").onclick=toc;
+$("b1").onclick=goBack;$("b2").onclick=goBack;
 var t=null;
 $("r").addEventListener("scroll",function(){
   if(scr!=="read"||!cur)return;clearTimeout(t);var id=cur.id,y=$("r").scrollTop;
   t=setTimeout(function(){st("pos:"+id,String(y))},300)});
-function back(){if(scr==="read")toc();else if(scr==="secs")show("home")}
+window.addEventListener("popstate",function(e){
+  var s=e.state||{s:"home"};
+  if(s.s==="home"){show("home");return}
+  var p=PR.filter(function(x){return x.id===s.id})[0];
+  if(!p){show("home");return}
+  if(s.s==="secs")openSecs(p,true);else openRead(p,0,0,true);
+});
 document.addEventListener("keydown",function(e){
   var k=e.key,r=$("r"),a=document.activeElement;
-  if(k==="Escape"||k==="Backspace"){back();e.preventDefault();return}
+  if(k==="Escape"||k==="Backspace"){if(scr!=="home"){goBack();e.preventDefault()}return}
   if(scr==="read"){
     var bar=Array.prototype.slice.call($("read").querySelectorAll(".bar button")),bi=bar.indexOf(a);
     if(bi>=0){
@@ -90,6 +98,7 @@ document.addEventListener("keydown",function(e){
     else if(k==="ArrowUp"){bs[(i<=0?bs.length:i)-1].focus();e.preventDefault()}
   }
 });
+try{history.replaceState({s:"home"},"")}catch(e){}
 show("home");
 </script>
 </body>
