@@ -93,9 +93,10 @@ document.addEventListener("keydown",function(e){
     }else if(k==="ArrowDown"){r.scrollTop+=240;e.preventDefault()}
     else if(k==="ArrowUp"){if(r.scrollTop<=5)bar[0].focus();else r.scrollTop-=240;e.preventDefault()}
   }else{
-    var bs=Array.prototype.slice.call($(scr).querySelectorAll("button.btn")),i=bs.indexOf(a);
-    if(k==="ArrowDown"){bs[(i+1)%bs.length].focus();e.preventDefault()}
-    else if(k==="ArrowUp"){bs[(i<=0?bs.length:i)-1].focus();e.preventDefault()}
+    var lst=Array.prototype.slice.call($(scr).querySelectorAll(".list button.btn")),back=$(scr).querySelector(".bar button"),i=lst.indexOf(a);
+    function fc(el){el.focus();if(el.scrollIntoView)el.scrollIntoView({block:"center"})}
+    if(k==="ArrowDown"){fc(i<0?lst[0]:lst[Math.min(i+1,lst.length-1)]);e.preventDefault()}
+    else if(k==="ArrowUp"){if(i<=0&&back)back.focus();else fc(lst[i-1]);e.preventDefault()}
   }
 });
 try{history.replaceState({s:"home"},"")}catch(e){}
